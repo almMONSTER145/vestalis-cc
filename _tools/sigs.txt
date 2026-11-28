@@ -1,0 +1,874 @@
+=========== createpropulsion-1.1.5.txt ===========
+
+## CoralGeneratorPeripheral.java ===
+   int getCoralAmountMb()
+   int getCoralCapacityMb()
+   int getEnergyAmountFe()
+   int getEnergyCapacityFe()
+
+## CreativeThrusterPeripheral.java === ["creative_thruster"]
+MT int getObstruction()
+MT void setPower(int redstonePower)
+MT void setPowerNormalized(double power)
+MT double getPower()
+MT void setThrustConfig(int percent)
+MT int getThrustConfig()
+MT float getTargetThrustPN()
+MT float getTargetThrustKN()
+MT double getCurrentThrustPN()
+MT double getCurrentThrustKN()
+MT double getDisplayedThrustPN()
+MT double getDisplayedThrustKN()
+MT double getAirflowMs()
+
+## CreativeVectorThrusterPeripheral.java ===
+MT void setThrustOutput(double thrustOutputPn)
+MT void clearThrustOutput()
+   double getMaxThrustOutputPn()
+   boolean isCustomThrustOutputActive()
+
+## IonThrusterPeripheral.java === ["ion_thruster"]
+MT int getObstruction()
+MT void setPower(int redstonePower)
+MT void setPowerNormalized(double power)
+MT double getPower()
+MT double getCurrentThrustPN()
+MT double getCurrentThrustKN()
+MT double getDisplayedThrustPN()
+MT double getDisplayedThrustKN()
+MT double getAirflowMs()
+MT int getEnergyAmountFe()
+MT int getEnergyCapacityFe()
+
+## LiquidVectorThrusterPeripheral.java ===
+   double getVectorX()
+   double getVectorY()
+   double getTargetVectorX()
+   double getTargetVectorY()
+MT void setVectorX(double x)
+MT void setVectorY(double y)
+MT void setVector(double x, double y)
+MT void setThrust(int power)
+MT void setThrustNormalized(double power)
+MT void setPower(int power)
+MT void setPowerNormalized(double power)
+   int getThrust()
+   double getPower()
+MT table tanks()
+MT int pushFluid(String toName, opt limit, Optional<String> fluidName)
+MT int pullFluid(String fromName, opt limit, Optional<String> fluidName)
+
+## RedstoneTransmissionPeripheral.java === ["redstone_transmission"]
+   String getTransmissionMode()
+MT void setTransmissionMode(String mode)
+   int getShiftLevel()
+MT void setShiftLevel(int level)
+
+## SolidFuelThrusterPeripheral.java === ["solid_fuel_thruster"]
+   int getObstruction()
+MT void setPower(int redstonePower)
+MT void setPowerNormalized(double power)
+MT double getPower()
+   double getCurrentThrustPN()
+   double getCurrentThrustKN()
+   double getDisplayedThrustPN()
+   double getDisplayedThrustKN()
+   double getAirflowMs()
+MT int getFuelAmount()
+MT int getFuelCapacity()
+MT int getBurnTimeRemaining()
+MT boolean isBurning()
+MT table list()
+MT int pushItems(String toName, int fromSlot, opt limit, Optional<Integer> toSlot)
+MT int pullItems(String fromName, int toSlot, opt limit, Optional<Integer> fromSlot)
+
+## StirlingEnginePeripheral.java === ["stirling_engine"]
+   int getRpm()
+MT void setSpeed(int targetSpeed)
+MT void setActive(boolean active)
+
+## ThrusterPeripheral.java === ["thruster"]
+MT int getObstruction()
+MT void setPower(int redstonePower)
+MT void setPowerNormalized(double power)
+MT double getPower()
+MT double getCurrentThrustPN()
+MT double getCurrentThrustKN()
+MT double getDisplayedThrustPN()
+MT double getDisplayedThrustKN()
+MT double getAirflowMs()
+MT int getFuelAmountMb()
+MT int getFuelCapacityMb()
+MT table tanks()
+MT int pushFluid(String toName, opt limit, Optional<String> fluidName)
+MT int pullFluid(String fromName, opt limit, Optional<String> fluidName)
+
+## TiltAdapterPeripheral.java ===
+   double getLeftSignal()
+   double getRightSignal()
+MT void setTargetAngle(double angle)
+
+## VectorThrusterPeripheral.java ===
+   double getVectorX()
+   double getVectorY()
+   double getTargetVectorX()
+   double getTargetVectorY()
+MT void setVectorX(double x)
+MT void setVectorY(double y)
+MT void setVector(double x, double y)
+MT void setThrust(int power)
+MT void setThrustNormalized(double power)
+MT void setPower(int power)
+MT void setPowerNormalized(double power)
+   int getThrust()
+   double getPower()
+=========== create_avionics-neoforge-1.21.1-0.5.2.txt ===========
+
+## GasProviderPeripheral.java ===
+   double getGasOutput()
+   boolean isActive()
+   int getSignalStrength()
+   String getGasType()
+   int getTargetAmount()
+MT void setTargetAmount(int amount)
+   double getBoilerEfficiency()
+   boolean hasBalloon()
+   int getBalloonCapacity()
+   double getBalloonFilledVolume()
+   double getBalloonTargetVolume()
+   double getBalloonVolumeChange()
+   double getBalloonLift()
+   double getBalloonHeight()
+   List<Map<String, Object>> getBalloonGasMix()
+
+## GyroscopicPropellerBearingPeripheral.java ===
+   List<Double> getBlockNormal()
+   double getTiltAngle()
+   double getStabilizationStrength()
+MT void setManualTarget(Map<?, ?> target)
+MT void clearManualTarget()
+   List<Double> getManualTarget()
+
+## MountedPotatoCannonPeripheral.java ===
+MT List<Double> getAimingVector()
+MT List<Double> getBarrelPos()
+   double getCogwheelSpeed()
+   boolean isBlocked()
+   Double getBlockedLength()
+   boolean hasAmmo()
+   int getAmmoCount()
+   String getAmmoType()
+
+## PropellerBearingPeripheral.java ===
+   String getAxis()
+   List<Double> getThrustVector()
+   List<Double> getFacingVector()
+   double getRotationSpeed()
+   double getAngularSpeed()
+   double getAngle()
+   double getThrust()
+   double getAirflow()
+   double getSailPower()
+   boolean isActive()
+   String getThrustHandedness()
+MT void setThrustHandedness(String handedness)
+   boolean isAssembled()
+MT void assemble()
+MT void disassemble()
+   boolean isWoodenTop()
+
+## PropellerPeripheral.java ===
+   String getAxis()
+   double getRotationSpeed()
+   double getThrust()
+   double getAirflow()
+   boolean isActive()
+
+## CreativeMotorPeripheral.java ===
+MT void setGeneratedSpeed(int speed)
+   double getGeneratedSpeed()
+
+## ElevatorContactPeripheral.java ===
+   String getSelfId()
+   String getColumnId()
+   int getY()
+   String getShortName()
+   String getLongName()
+MT void setShortName(String shortName)
+MT void setLongName(String longName)
+   String getDoorMode()
+MT void setDoorMode(String mode)
+   boolean isPowered()
+   boolean isCalling()
+   boolean isPowering()
+   String getLastReportedFloor()
+MT void call()
+
+## ElevatorPulleyPeripheral.java ===
+   boolean isAssembled()
+MT void assemble()
+MT void disassemble()
+   double getOffset()
+   int getMaxLength()
+   int getCurrentY()
+   double getMovementSpeed()
+   boolean isArrived()
+MT String getColumnId()
+MT Integer getCurrentTargetY()
+MT List<Map<String, Object>> getFloors()
+MT Map<String, Object> getCurrentFloor()
+MT List<Map<String, Object>> getColumnContacts()
+MT void stop()
+MT void setTargetY(int y)
+MT void setTargetFloor(int y)
+   String getLastAssemblyError()
+
+## GantryShaftPeripheral.java ===
+   String getPart()
+   String getAxis()
+   boolean isPowered()
+   double getMovementSpeed()
+   boolean canAssembleOn()
+MT int getRailLength()
+MT int getRailIndex()
+MT Integer getCarriagePosition()
+MT boolean hasCarriage()
+MT String getCarriageId()
+
+## KineticScadaSurface.java ===
+   default String getSelfId()
+   default String getSourceId()
+MT default String getSubnetworkAnchorId()
+   default String getNetworkId()
+   default String getKind()
+   default double getSpeed()
+   default boolean hasSource()
+   default boolean isOverstressed()
+   default double getStressImpact()
+   default double getStressContribution()
+
+## MechanicalBearingPeripheral.java ===
+   boolean isAssembled()
+MT void assemble()
+MT void disassemble()
+   double getAngle()
+   double getAngleRad()
+   double getAngularSpeed()
+   boolean isNearInitialAngle()
+   String getRotationMode()
+MT void setRotationMode(String mode)
+   boolean isWoodenTop()
+   String getLastAssemblyError()
+
+## MechanicalPistonPeripheral.java ===
+   boolean isAssembled()
+MT void assemble()
+MT void disassemble()
+   double getOffset()
+   double getMovementSpeed()
+   List<Double> getMotionVector()
+   String getState()
+   boolean isSticky()
+   String getMovementMode()
+MT void setMovementMode(String mode)
+   String getLastAssemblyError()
+
+## RopePulleyPeripheral.java ===
+   boolean isAssembled()
+MT void assemble()
+MT void disassemble()
+   double getOffset()
+   int getMaxLength()
+   double getMovementSpeed()
+   List<Double> getMotionVector()
+   int getCurrentY()
+   String getMovementMode()
+MT void setMovementMode(String mode)
+   boolean isMirrorChild()
+   String getMirrorParentId()
+   String getLastAssemblyError()
+
+## SequencedGearshiftPeripheral.java ===
+   List<Map<String, Object>> getInstructions()
+MT void setInstructions(Map<?, ?> instructions)
+MT void start()
+MT void stop()
+   int getRotationModifier()
+   double getProgress()
+   int getRemainingTicks()
+   Map<String, Object> getCurrentInstruction()
+
+## SpeedControllerPeripheral.java ===
+MT void setTargetSpeed(int speed)
+   double getTargetSpeed()
+
+## StressGaugePeripheral.java ===
+   double getStress()
+   double getStressCapacity()
+
+## WheelMountPeripheral.java ===
+MT void setSteering(double value)
+MT void clearSteering()
+   double getSteering()
+   double getSteeringAngle()
+   boolean isSteeringOverridden()
+MT void setBrake(double value)
+MT void clearBrake()
+   double getBrake()
+   boolean isBrakeOverridden()
+   boolean hasTire()
+   double getTireRadius()
+   double getExtension()
+   double getAngularVelocity()
+   double getTouchingFriction()
+   boolean isLiftedUp()
+
+## KineticSource.java ===
+   String getSelfId(KineticBlockEntity be)
+   String getSourceId(KineticBlockEntity be)
+MT String getSubnetworkAnchorId(KineticBlockEntity be)
+   String getNetworkId(KineticBlockEntity be)
+   String getKind(KineticBlockEntity be)
+   double getSpeed(KineticBlockEntity be)
+   boolean hasSource(KineticBlockEntity be)
+   boolean isOverstressed(KineticBlockEntity be)
+   double getStressImpact(KineticBlockEntity be)
+   double getStressContribution(KineticBlockEntity be)
+
+## AltitudeSensorPeripheral.java ===
+   float getHeight()
+   double getAirPressure()
+   double getVerticalSpeed()
+
+## AnalogTransmissionPeripheral.java ===
+   int getSignal()
+MT void setSignal(int signal)
+MT void releaseSignal()
+   boolean isExternallyControlled()
+   double getRotationModifier()
+   double getOutputSpeed()
+   double getOutputTheoreticalSpeed()
+   double getOutputStressImpact()
+   boolean isOversaturated()
+   String getAxis()
+
+## DirectionalGearshiftPeripheral.java ===
+   String getSourceAxis()
+   boolean isLeftPowered()
+   boolean isRightPowered()
+   String getMode()
+
+## GimbalSensorPeripheral.java ===
+   List<Double> getAngles()
+   List<Double> getAnglesRad()
+   List<Double> getAngularRates()
+   List<Double> getAngularRatesRad()
+   List<Double> getGravity()
+   List<Double> getLinearAcceleration()
+
+## LaserPointerPeripheral.java ===
+   String getAxis()
+   boolean isFiring()
+   int getPower()
+   double getRange()
+   int getColor()
+MT void setColor(int color)
+   boolean isRainbow()
+MT void setRainbow(boolean rainbow)
+
+## LaserSensorPeripheral.java ===
+   int getPower()
+   Double getClosestHitDistance()
+
+## NavTablePeripheral.java ===
+   boolean hasTarget()
+   String getTargetType()
+   Map<String, Object> getTargetMetadata()
+   Float getRelativeAngle()
+   double getRelativeAngleRad()
+   double getBearing()
+   double getBearingRad()
+   double getDistanceToTarget()
+   double getClosureRate()
+   double getVerticalOffsetToTarget()
+   List<Double> getOrientation()
+   double getHeading()
+   double getHeadingRad()
+
+## PhysicsAssemblerPeripheral.java ===
+MT boolean isAssembled()
+MT double getMass()
+MT List<Double> getCenterOfMass()
+MT List<Double> getInertiaTensor()
+MT String getSubLevelId()
+MT String getSubLevelName()
+
+## PortableEnginePeripheral.java ===
+   int getBurnTime()
+   int getTotalBurnTime()
+   boolean isSuperHeated()
+   boolean isCurrentFuelInfinite()
+   boolean isTotalFuelInfinite()
+   boolean isLit()
+   double getGeneratedSpeed()
+
+## RopeWinchPeripheral.java ===
+   int getLength()
+   int getMaxLength()
+   int getMinLength()
+   double getMovementSpeed()
+
+## SteeringWheelPeripheral.java ===
+   boolean isHeld()
+   double getAngle()
+   double getAngleRad()
+   double getTargetAngle()
+   double getTargetAngleRad()
+   int getMaxAngle()
+   double getNormalizedAngle()
+
+## SwivelBearingPeripheral.java ===
+   boolean isAssembled()
+MT void assemble()
+MT void disassemble()
+   double getTargetAngle()
+   double getTargetAngleRad()
+   String getPlateId()
+   String getSubLevelId()
+   boolean isLocked()
+   String getLockingMode()
+MT void setLockingMode(String mode)
+   String getLastAssemblyException()
+
+## ThrottleLeverPeripheral.java ===
+   int getState()
+MT void setSignal(int signal)
+
+## TorsionSpringPeripheral.java ===
+MT void setLimit(int limit)
+   double getAngle()
+   double getAngleRad()
+   int getLimit()
+   boolean isRunning()
+
+## VelocitySensorPeripheral.java ===
+   float getVelocity()
+   String getAxis()
+=========== create-1.21.1-6.0.10.txt ===========
+
+## PackageLuaObject.java ===
+MT boolean isEditable()
+MT String getAddress()
+MT void setAddress(String argument)
+MT table list()
+MT Map<String, ?> getItemDetail(int slot)
+MT PackageOrderLuaObject getOrderData()
+
+## PackageOrderLuaObject.java ===
+MT int getOrderID()
+MT int getIndex()
+MT boolean isFinal()
+MT int getLinkIndex()
+MT boolean isFinalLink()
+MT CreateLuaTable list()
+MT CreateLuaTable getItemDetail(int slot)
+MT CreateLuaTable getCrafts()
+
+## CreativeMotorPeripheral.java ===
+MT void setGeneratedSpeed(int speed)
+   float getGeneratedSpeed()
+
+## DisplayLinkPeripheral.java ===
+   void setCursorPos(int x, int y)
+   Object[] getCursorPos()
+MT Object[] getSize()
+   boolean isColor()
+   boolean isColour()
+   void write(String text)
+   void writeBytes(IArguments args)
+   void clearLine()
+   void clear()
+MT void update()
+
+## FrogportPeripheral.java ===
+MT void setAddress(String address)
+MT String getAddress()
+MT String getConfiguration()
+MT boolean setConfiguration(String config)
+MT table list()
+MT Map<String, ?> getItemDetail(int slot)
+
+## NixieTubePeripheral.java ===
+MT void setText(IArguments arguments)
+MT void setTextColour(String colour)
+MT void setTextColor(String color)
+MT void setSignal(IArguments arguments)
+
+## PackagerPeripheral.java ===
+MT boolean makePackage()
+MT table list()
+MT Map<String, ?> getItemDetail(int slot)
+MT String getAddress()
+MT void setAddress(opt argument)
+MT PackageLuaObject getPackage()
+
+## PostboxPeripheral.java ===
+MT void setAddress(String address)
+MT String getAddress()
+MT table list()
+MT Map<String, ?> getItemDetail(int slot)
+MT String getConfiguration()
+MT boolean setConfiguration(String config)
+
+## RedstoneRequesterPeripheral.java ===
+MT void request()
+MT void setRequest(IArguments arguments)
+MT void setCraftingRequest(IArguments arguments)
+MT table getRequest()
+MT String getConfiguration()
+MT void setConfiguration(String config)
+MT void setAddress(String address)
+MT String getAddress()
+
+## RepackagerPeripheral.java ===
+MT boolean makePackage()
+MT table list()
+MT Map<String, ?> getItemDetail(int slot)
+MT String getAddress()
+MT void setAddress(opt argument)
+MT PackageLuaObject getPackage()
+
+## SequencedGearshiftPeripheral.java ===
+MT void rotate(IArguments arguments)
+MT void move(IArguments arguments)
+   boolean isRunning()
+
+## SignalPeripheral.java ===
+   String getState()
+   boolean isForcedRed()
+MT void setForcedRed(boolean powered)
+   CreateLuaTable listBlockingTrainNames()
+   String getSignalType()
+MT void cycleSignalType()
+
+## SpeedControllerPeripheral.java ===
+MT void setTargetSpeed(int speed)
+   float getTargetSpeed()
+
+## SpeedGaugePeripheral.java ===
+   float getSpeed()
+
+## StationPeripheral.java ===
+MT void assemble()
+MT void disassemble()
+MT void setAssemblyMode(boolean assemblyMode)
+   boolean isInAssemblyMode()
+   String getStationName()
+MT void setStationName(String name)
+   boolean isTrainPresent()
+   boolean isTrainImminent()
+   boolean isTrainEnroute()
+   String getTrainName()
+MT void setTrainName(String name)
+   boolean hasSchedule()
+   CreateLuaTable getSchedule()
+MT void setSchedule(IArguments arguments)
+   MethodResult canTrainReach(String destinationFilter)
+   MethodResult distanceTo(String destinationFilter)
+
+## StickerPeripheral.java ===
+   boolean isExtended()
+   boolean isAttachedToBlock()
+MT boolean extend()
+MT boolean retract()
+MT boolean toggle()
+
+## StockTickerPeripheral.java ===
+MT table stock(opt detailed)
+MT Map<String, ?> getStockItemDetail(int slot)
+MT int requestFiltered(String address, IArguments filters)
+MT table list()
+MT Map<String, ?> getItemDetail(int slot)
+
+## StressGaugePeripheral.java ===
+   float getStress()
+   float getStressCapacity()
+
+## TableClothShopPeripheral.java ===
+MT boolean isShop()
+MT String getAddress()
+MT void setAddress(String address)
+MT Map<String, ?> getPriceTagItem()
+MT void setPriceTagItem(opt itemName)
+MT int getPriceTagCount()
+MT void setPriceTagCount(opt argument)
+MT table getWares()
+MT void setWares(IArguments arguments)
+
+## TrackObserverPeripheral.java ===
+   boolean isTrainPassing()
+   @Nullable
+=========== cc_sable-neoforge-1.3.4.txt ===========
+
+## AerodynamicsAPI.java ===
+MT double getAirPressure(double x, double y, double z)
+MT Map<String, Double> getGravity()
+MT Map<String, Double> getMagneticNorth()
+MT double getUniversalDrag()
+MT Map<String, Object> getRaw()
+MT Map<String, Object> getDefault()
+
+## SubLevelAPI.java ===
+MT boolean isInPlotGrid()
+MT String getUniqueId()
+MT String getName()
+MT void setName(String newName)
+MT Map<String, Object> getLogicalPose()
+MT Map<String, Object> getLastPose()
+MT Map<String, Double> getVelocity()
+MT Map<String, Double> getLinearVelocity()
+MT Map<String, Double> getAngularVelocity()
+MT Map<String, Double> getCenterOfMass()
+MT double getMass()
+MT double getInverseMass()
+MT Map<Double, Map<Double, Double>> getInertiaTensor()
+MT Map<Double, Map<Double, Double>> getInverseInertiaTensor()
+
+## LuaBezierResourceFunction.java ===
+MT List<Map<String, Double>> getPoints()
+MT double evaluateFunction(double altitude)
+=========== electroenergetics-1.21.1-1.2.0-130.txt ===========
+
+## AccumulatorPeripheral.java ===
+   boolean hasTwoCells()
+   double getCellWattHours(int index)
+   double getWattHours()
+   double getCellChargePercentage(int index)
+   double getChargePercentage()
+   double getCapacity()
+   double getCellCapacity()
+
+## ElectricGaugePeripheral.java ===
+   double getValue()
+
+## EnergyMeterPeripheral.java ===
+   boolean isConnected()
+   double getTotalEnergy()
+=========== create_radar-0.4.9.4-1.21.1.txt ===========
+
+## FireControllerPeripheral.java ===
+MT boolean isPowered(FireControllerBlockEntity be)
+MT void fireOn(FireControllerBlockEntity be)
+MT void fireOff(FireControllerBlockEntity be)
+MT void setPowered(FireControllerBlockEntity be, boolean powered)
+MT void keepFiring(FireControllerBlockEntity be)
+
+## MonitorPeripheral.java ===
+MT static String getSelectedTrackId(MonitorBlockEntity monitorEntity)
+MT static List<Map<? super String, Object>> getTracks(MonitorBlockEntity monitorEntity)
+MT static Map<? super String, Object> getSelectedTrack(MonitorBlockEntity monitorEntity)
+
+## PitchControllerPeripheral.java ===
+MT void setAngle(AutoPitchControllerBlockEntity entity, double angle)
+MT double getAngle(AutoPitchControllerBlockEntity entity)
+MT void stopAuto(AutoPitchControllerBlockEntity entity)
+
+## PlaneRadarPeripheral.java ===
+MT static List<Map<? super String, Object>> getTracks(StationaryRadarBlockEntity radarEntity)
+MT static HashMap<String, Double> getPosition(StationaryRadarBlockEntity radarEntity)
+MT static double getRange(StationaryRadarBlockEntity radarEntity)
+
+## RadarBearingPeripheral.java ===
+MT static List<Map<? super String, Object>> getTracks(RadarBearingBlockEntity radarEntity)
+MT static HashMap<String, Double> getPosition(StationaryRadarBlockEntity radarEntity)
+MT static double getRotation(RadarBearingBlockEntity radarEntity)
+MT static double getRotationSpeed(RadarBearingBlockEntity radarEntity)
+MT static double getRange(RadarBearingBlockEntity radarEntity)
+MT static int getDishCount(RadarBearingBlockEntity radarEntity)
+
+## YawControllerPeripheral.java ===
+MT void setAngle(AutoYawControllerBlockEntity entity, double angle)
+MT double getAngle(AutoYawControllerBlockEntity entity)
+MT void stopAuto(AutoPitchControllerBlockEntity entity)
+=========== createfactorycontroller-1.2.1-neoforge-1.21.1.txt ===========
+
+## FactoryControllerPeripheral.java ===
+MT Map<String, Object> getInfo()
+MT List<String> getNetworks()
+MT List<Map<String, Object>> getComponents()
+MT List<Map<String, Object>> getGauges()
+MT List<Map<String, Object>> getLogicTubes()
+MT List<Map<String, Object>> getMissingLinks()
+MT int getPromiseCountForGauge(String network, String gaugeId)
+MT int getPromiseCountForAddress(String network, String address)
+=========== createoreexcavation-1.21-1.6.8 (1).txt ===========
+
+## OreVeinFinderTurtle.java ===
+   MethodResult search()
+   MethodResult getCooldown()
+=========== CreateNumismatics-1.1.0+neoforge-mc1.21.1.txt ===========
+
+## BankTerminalPeripheral.java ===
+   List<String> getAccounts()
+   String getAccountLabel(String accountID)
+   boolean isPlayerOwned(String accountID)
+   int getBalance(String accountID)
+   List<String> getSubAccounts(String accountID)
+   String getSubAccountLabel(String accountID, String authorizationID)
+   int getMaxAvailableWithdrawal(String accountID, String authorizationID)
+MT void transfer(String fromAccountID, String fromAuthorizationID, String toAccountID, int amount)
+
+## BrassDepositorPeripheral.java ===
+MT void setCoinAmount(String coinName, int amount)
+MT void setTotalPrice(int spurAmount)
+   int getTotalPrice()
+   int getPrice(String coinName)
+
+## SalepointPeripheral.java ===
+MT void setCoinAmount(String coinName, int amount)
+MT void setTotalPrice(int spurAmount)
+   int getTotalPrice()
+   int getPrice(String coinName)
+   Map<String, Object> getSaleObject()
+MT Map<String, Object> getTransaction()
+MT void startTransaction(String accountID, String authorizationID, int count)
+MT void cancelTransaction()
+
+## VendorPeripheral.java ===
+MT void setCoinAmount(String coinName, int amount)
+MT void setTotalPrice(int spurAmount)
+   int getTotalPrice()
+   int getPrice(String coinName)
+=========== simurail-0.1.0+mc1.21.1+5db3da7.txt ===========
+
+## PhysicsBogeyPeripheral.java === ["Simurail_PhysicsBogey"]
+   boolean isPhysicsEnabled()
+MT void setPhysicsEnabled(boolean enabled)
+   boolean allowsYawOffset()
+MT void setAllowYawOffset(boolean allow)
+   boolean allowsPitchOffset()
+MT void setAllowPitchOffset(boolean allow)
+   boolean allowsVerticalOffset()
+MT void setAllowVerticalOffset(boolean allow)
+   boolean allowsLateralOffset()
+MT void setAllowLateralOffset(boolean allow)
+   boolean allowsVerticalMovement()
+MT void setAllowVerticalMovement(boolean allow)
+   double getAxleOffset()
+MT void setAxleOffset(double axleOffset)
+   double getMaxStress()
+MT void setMaxStress(double stress)
+   double getTiltStrength()
+MT void setTiltStrength(double tiltStrength)
+   double getProbeDistance()
+MT void setProbeDistance(double probeDistance)
+   int getControlMode()
+MT void setControlMode(int mode)
+   double getBrakeStrength()
+   double getGroupBrakeStrength()
+   boolean hasBrakeStrengthOverride()
+MT void setBrakeStrengthOverride(double brakeStrength)
+MT void disableBrakeStrengthOverride()
+   double getSteerValue()
+   double getGroupSteerValue()
+   boolean hasSteerValueOverride()
+MT void setSteerValueOverride(double steerValue)
+MT void disableSteerValueOverride()
+   double getStressMultiplier()
+   boolean hasStressMultiplierOverride()
+MT void setStressMultiplierOverride(double stressMultiplier)
+MT void disableStressMultiplierOverride()
+   boolean hasTrack(opt front)
+   boolean isDerailed(opt front)
+   double getLateralCurvature(opt front)
+   double getVerticalCurvature(opt front)
+   Object[] getTrackPos(boolean front)
+   Object[] getTrackDir(boolean front)
+   Object[] getTrackVert(boolean front)
+   double getProbeStationDistance(boolean front)
+   String getProbeStationName(boolean front)
+   String getProbeStationId(boolean front)
+   Object[] getProbeStationPos(boolean front)
+   Object[] getProbeStationBlockPos(boolean front)
+   boolean getProbeStationPowered(boolean front)
+   double getProbeSignalDistance(boolean front)
+   Collection<String> getProbeSignalNames(boolean front)
+   Object[] getProbeSignalPos(boolean front)
+   boolean getProbeSignalAligned(boolean front)
+   boolean getProbeSignalBidirectional(boolean front)
+   double getProbeOccupiedSignalDistance(boolean front)
+   Collection<String> getProbeOccupiedSignalNames(boolean front)
+   Object[] getProbeOccupiedSignalPos(boolean front)
+   boolean getProbeOccupiedSignalAligned(boolean front)
+   boolean getProbeOccupiedSignalBidirectional(boolean front)
+   boolean getProbeOccupiedSignalForced(boolean front)
+   double getProbeDiscontinuityDistance(boolean front)
+
+## ProbeReaderPeripheral.java === ["Simurail_ProbeReader"]
+   Object[] getTargetPos()
+MT void setTargetPos(int x, int y, int z)
+   boolean getTargetFront()
+MT void setTargetFront(boolean targetFront)
+   int getMode()
+MT void setMode(int mode)
+   String getFilter()
+MT void setMode(String filter)
+   double getMinDistance()
+MT void setMinDistance(double minDistance)
+   double getMaxDistance()
+MT void setMaxDistance(double maxDistance)
+
+## RemoteControllerPeripheral.java === ["Simurail_RemoteController"]
+   Object[] getTargetPos()
+MT void setTargetPos(int x, int y, int z)
+   int getMode()
+MT void setMode(int mode)
+=========== bits_n_bobs-2.2.9.txt ===========
+
+## 
+   void setLamp(ILuaContext context, int x, int y, boolean onOff)
+=========== simulated (from fat-jar) ===========
+## dev/simulated_team/simulated/compat/computercraft/AttachedComputerHandler.java
+## dev/simulated_team/simulated/compat/computercraft/ComputerCraftPeripherals.java
+## dev/simulated_team/simulated/compat/computercraft/peripherals/AltitudeSensorPeripheral.java
+   public float getHeight()
+   public double getAirPressure()
+## dev/simulated_team/simulated/compat/computercraft/peripherals/DirectionalLinkPeripheral.java
+   public double getClosestAngle()
+   public double getClosestAngleRad()
+## dev/simulated_team/simulated/compat/computercraft/peripherals/DockingConnectorPeripheral.java
+   public String getConnectedName()
+## dev/simulated_team/simulated/compat/computercraft/peripherals/GimbalSensorPeripheral.java
+   public List<Double> getAngles()
+   public List<Double> getAnglesRad()
+## dev/simulated_team/simulated/compat/computercraft/peripherals/LinkedTypewriterPeripheral.java
+   List<Integer> getPressedKeyCodes()
+## dev/simulated_team/simulated/compat/computercraft/peripherals/ModulatingLinkPeripheral.java
+   public double getClosestDistance()
+## dev/simulated_team/simulated/compat/computercraft/peripherals/NamePlatePeripheral.java
+   public void setName(String newName)
+   public String getName()
+## dev/simulated_team/simulated/compat/computercraft/peripherals/NavTablePeripheral.java
+   public Float getRelativeAngle()
+   public double getRelativeAngleRad()
+## dev/simulated_team/simulated/compat/computercraft/peripherals/OpticalSensorPeripheral.java
+   public boolean hasHit()
+   public float getDistance()
+   public String getBlock()
+   public float getRange()
+MT void setRange(int blocks)
+## dev/simulated_team/simulated/compat/computercraft/peripherals/SimPeripheral.java
+## dev/simulated_team/simulated/compat/computercraft/peripherals/SwivelBearingPeripheral.java
+   public double getTargetAngle()
+   public double getTargetAngleRad()
+## dev/simulated_team/simulated/compat/computercraft/peripherals/TorsionSpringPeripheral.java
+   public void setLimit(int limit)
+   public float getAngle()
+   public double getAngleRad()
+   public int getLimit()
+   public boolean isRunning()
+## dev/simulated_team/simulated/compat/computercraft/peripherals/VelocitySensorPeripheral.java
+   public float getVelocity()
+## dev/simulated_team/simulated/compat/computercraft/wired/DockingConnectorWiredElement.java
+## dev/simulated_team/simulated/compat/computercraft/wired/DockingConnectorWiredElementImpl.java
+## dev/simulated_team/simulated/compat/computercraft/wired/NoopDockingConnectorWiredElement.java

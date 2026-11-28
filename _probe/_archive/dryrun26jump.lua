@@ -1,0 +1,176 @@
+-- t26 against a target that walks in a short lane and jumps in a real arc.
+--
+-- A jump is 0.42 blocks a tick up, decaying by 0.08, back on the ground after
+-- 11 ticks, then standing still for the rest of a 24 tick cycle. That is the
+-- shape t25 got wrong: it extrapolated the sampled vertical velocity over a
+-- five tick flight and aimed 1.7 blocks over the head.
+--
+-- What is checked: no shot may aim more than half a hitbox above the body.
+
+local SRC = arg[1] or "../temp_tests/t26_track.lua"
+
+local TICK = 0
+os = os or {}
+os.clock = function() return TICK / 20 end
+os.date = function() return "2026-01-01 00:00:00" end
+
+local LOG = {}
+fs = {
+    open = function()
+        return { writeLine = function(l) LOG[#LOG + 1] = tostring(l) end,
+                 close = function() end }
+    end,
+}
+
+local out = {}
+local realPrint = print
+function print(...)
+    local p = {}
+    for i = 1, select("#", ...) do p[i] = tostring((select(i, ...))) end
+    out[#out + 1] = table.concat(p, "\t")
+end
+function write(...) print(...) end
+function read() return "1" end
+function sleep(n) TICK = TICK + math.max(1, math.floor((n or 0) * 20)) end
+
+local WALK = 0.21
+local GROUND = 173
+local tgt = { x = 60, y = GROUND, z = 130, vy = 0, dir = 1 }
+local sample = { x = tgt.x, z = tgt.z, y = tgt.y, scanned = 0 }
+
+local function stepTarget()
+    -- walk back and forth in a short lane so the range stays in bounds
+    tgt.x = tgt.x + WALK * tgt.dir
+    if tgt.x > 70 then tgt.dir = -1 end
+    if tgt.x < 50 then tgt.dir = 1 end
+
+    local ph = TICK % 24
+    if ph < 11 then
+        tgt.vy = 0.42 - 0.08 * ph
+        tgt.y = tgt.y + tgt.vy
+        if tgt.y < GROUND then tgt.y = GROUND; tgt.vy = 0 end
+    else
+        tgt.vy = 0
+        tgt.y = GROUND
+    end
+
+    if TICK % 5 == 0 then
+        sample.x, sample.z, sample.scanned, sample.y = tgt.x, tgt.z, TICK, tgt.y
+    end
+end
+
+local function makeTrack(sc, x, y, z)
+    return {
+        id = tostring(math.random(1, 1e6)),
+        entityType = "minecraft:player",
+        category = "PLAYER",
+        position = { x = x, y = y, z = z },
+        velocity = { x = 0.08 * tgt.dir, y = tgt.vy, z = 0.08 },
+        scannedTime = sc,
+    }
+end
+
+local RADARS = { { name = "radar_bearing_0", pos = { x = 0, y = 170, z = -20 } } }
+
+local function radarDev(self)
+    local d = {}
+    d.getTracks = function()
+        TICK = TICK + 1
+        stepTarget()
+        return { makeTrack(sample.scanned, sample.x, sample.y, sample.z) }
+    end
+    d.getPosition = function() return self.pos end
+    return d
+end
+
+local mountDev = {}
+mountDev.getX = function() return 36 end
+mountDev.getY = function() return 173 end
+mountDev.getZ = function() return 38 end
+mountDev.getDirection = function() return "south" end
+mountDev.isRunning = function() return true end
+mountDev.setYaw = function() return true end
+mountDev.setPitch = function() return true end
+mountDev.getYaw = function() return 0 end
+mountDev.getPitch = function() return 0 end
+mountDev.fire = function() TICK = TICK + 1; return true end
+mountDev.assemble = function() return true end
+
+peripheral = {}
+peripheral.getNames = function() return { "radar_bearing_0" } end
+peripheral.getMethods = function() return { "getTracks", "getPosition" } end
+peripheral.wrap = function() return radarDev(RADARS[1]) end
+peripheral.find = function() return mountDev end
+
+local chunk, err = loadfile(SRC)
+if not chunk then realPrint("LOAD ERROR: " .. tostring(err)); os.exit(1) end
+local ok, e = pcall(chunk)
+realPrint("ok=" .. tostring(ok) .. (ok and "" or (" ERR " .. tostring(e))))
+
+local n, above, worstOver, worstUnder = 0, 0, 0, 0
+local levelShots, jumpShots = 0, 0
+for _, l in ipairs(LOG) do
+    local ay = tonumber(l:match("aim=%([%-%d%.]+,([%-%d%.]+),"))
+    local py = tonumber(l:match("actual=%([%-%d%.]+,([%-%d%.]+),"))
+    if ay and py then
+        n = n + 1
+        local over = ay - py
+        if over > 0.9 then above = above + 1 end
+        if over > worstOver then worstOver = over end
+        if over < worstUnder then worstUnder = over end
+    end
+    if l:find("T26 shot") then
+        local vy = tonumber(l:match("vmeas=%([%-%d%.]+,([%-%d%.]+),"))
+        if vy then
+            if math.abs(vy) <= 0.05 then levelShots = levelShots + 1
+            else jumpShots = jumpShots + 1 end
+        end
+    end
+end
+
+realPrint(("scored=%d  shots on level target=%d  on jumping target=%d")
+    :format(n, levelShots, jumpShots))
+realPrint(("aimed over 0.9 (hitbox) above body: %d  worst over %+.2f  worst under %+.2f")
+    :format(above, worstOver, worstUnder))
+
+if n > 0 and above == 0 then
+    realPrint("PASS: never aims far above the body")
+elseif n == 0 then
+    realPrint("INCONCLUSIVE: no scored shots")
+else
+    realPrint("FAIL: aimed above the body")
+end
+
+for _, l in ipairs(LOG) do
+    if l:find("T26 done") or l:find("Held fire") then realPrint(l) end
+end
+
+realPrint("--- shots that aimed high ---")
+local c = 0
+for _, l in ipairs(LOG) do
+  local ay = tonumber(l:match("aim=%([%-%d%.]+,([%-%d%.]+),"))
+  local py = tonumber(l:match("actual=%([%-%d%.]+,([%-%d%.]+),"))
+  if ay and py and (ay - py) > 0.5 and c < 6 then
+    realPrint(l); c = c + 1
+  end
+end
+
+realPrint("--- the one bad shot ---")
+for _, l in ipairs(LOG) do
+  local ay = tonumber(l:match("aim=%([%-%d%.]+,([%-%d%.]+),"))
+  local py = tonumber(l:match("actual=%([%-%d%.]+,([%-%d%.]+),"))
+  if ay and py and (ay - py) > 0.9 then realPrint(l) end
+end
+
+local vs = {}
+for _, l in ipairs(LOG) do
+  local v = tonumber(l:match("vert=([%-%d%.]+)"))
+  if v then vs[#vs+1] = v end
+end
+table.sort(vs)
+local s=0 for _,v in ipairs(vs) do s=s+v end
+realPrint(("vert errors n=%d mean=%+.2f median=%+.2f min=%+.2f max=%+.2f")
+  :format(#vs, #vs>0 and s/#vs or 0, vs[math.ceil(#vs/2)] or 0, vs[1] or 0, vs[#vs] or 0))
+local inside=0
+for _,v in ipairs(vs) do if math.abs(v) <= 0.9 then inside=inside+1 end end
+realPrint(("inside the 1.8 hitbox: %d of %d (%.0f%%)"):format(inside, #vs, #vs>0 and inside/#vs*100 or 0))

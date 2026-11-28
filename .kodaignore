@@ -1,0 +1,7 @@
+_src/**
+**/_src/**
+_probe/ccsable/**
+*.class
+*.jar
+*.png
+*.ogg

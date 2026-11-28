@@ -1,0 +1,753 @@
+-- t19_track.lua
+-- The velocity in a radar track is not the speed of the target.
+--
+-- RadarTrack takes it straight from the entity:
+--
+--     public RadarTrack(Entity e)        { velocity = e.getDeltaMovement(); }
+--     public void updateRadarTrack(Entity e) { velocity = e.getDeltaMovement(); }
+--
+-- For a player, getDeltaMovement() is not how far he actually travels. Walking
+-- on the ground it reports about 0.08 blocks/tick, of which the vertical part
+-- is the leftover of gravity, -0.078, even though the player never moves down.
+-- The t18 log shows both halves of this:
+--
+--   * Standing still (x and z constant over eight shots): the aim point is
+--     172.83 while the target is at 173.00. The gap is 0.17 blocks, and
+--     0.078 * (flight 1.2 + age 0 + 1.0) = 0.17. Every shot is aimed below
+--     the target by exactly the fake downward speed times the lead time.
+--
+--   * Walking: the tracks say 0.08 blocks/tick, but the scored positions move
+--     0.21 blocks/tick - normal walking speed. The lead was therefore a
+--     quarter of what it should be, and the shell fell behind the target. That
+--     is the "no lead at all" the gun showed.
+--
+-- So the velocity is measured here from two consecutive scans of the same
+-- track: position and scannedTime are both reported, and the difference over
+-- the difference in time is the real speed. The API velocity is only written
+-- to the log, for comparison.
+--
+-- Two more things in the same log:
+--
+--   * A shot was scored by reading the target when the shell had already
+--     landed, up to a full pass late. At walking speed that is a block of
+--     error invented by the scoring itself. The reading is now corrected back
+--     to the moment of arrival.
+--   * LEAD_EXTRA was a fixed one tick, guessed from a 2.2 blocks/tick target
+--     that was really the API velocity being wrong. It is replaced by the lag
+--     actually measured between reading a track and the shot leaving.
+
+local RESULTS = "test_results.txt"
+
+-- calibration, all confirmed by bytecode or by a measured shot -------------
+local V0         = 7.520
+local DRAG       = 0.01
+local GRAV       = 0.025
+local MUZZLE_FWD = 1.5
+local MUZZLE_UP  = 2.5
+local PITCH_TRIM = 0.0
+local LAG_INIT   = 2.0     -- until the real lag is measured
+
+-- behaviour ----------------------------------------------------------------
+local RUN_SECONDS   = 60
+local MIN_RANGE     = 3
+local MAX_RANGE     = 220
+local STALE_AGE     = 8
+local FIRE_COOLDOWN = 8
+local SWEEP_EVERY   = 40
+local LOW_ARC_MAX   = 35.0
+local MAX_LIST      = 8
+local FALLBACK_LAG  = 3
+local STILL         = 0.05
+local RADAR_HIDE    = 3
+local VMAX          = 3.0   -- blocks/tick; beyond this the measurement is junk
+local TURN_MIN      = 0.05  -- degrees; skip a modem call for a smaller turn
+
+local logf = fs.open(RESULTS, "a")
+
+local function ts()
+    local ok, s = pcall(os.date, "%Y-%m-%d %H:%M:%S")
+    return ok and s or ("t=" .. tostring(math.floor(os.clock())))
+end
+
+local function log(line)
+    if logf then logf.writeLine(line) end
+end
+
+local function num(v, d)
+    if type(v) == "number" then return ("%." .. (d or 2) .. "f"):format(v) end
+    return tostring(v)
+end
+
+-- entity types come in two shapes, entity.create.stationary_contraction and
+-- minecraft:player, so the tail after the last dot or colon is the readable part
+local function short(etype)
+    local s = tostring(etype or "?")
+    local tail = s:match("([%w_%-]+)$")
+    return tail or s
+end
+
+local function label(etype)
+    local s = short(etype)
+    local names = {
+        stationary_contraction = "contraption",
+        player = "player",
+        item = "item",
+    }
+    return names[s] or s
+end
+
+local function norm180(a)
+    a = a % 360
+    if a > 180 then a = a - 360 end
+    return a
+end
+
+local atan2 = math.atan2 or function(y, x)
+    if x > 0 then return math.atan(y / x) end
+    if x < 0 and y >= 0 then return math.atan(y / x) + math.pi end
+    if x < 0 and y < 0 then return math.atan(y / x) - math.pi end
+    if x == 0 and y > 0 then return math.pi / 2 end
+    if x == 0 and y < 0 then return -math.pi / 2 end
+    return 0
+end
+
+-- os.clock() in CC advances one tick at a time (it is clock * 0.05), so this
+-- is a monotonic game tick counter and the same clock the radar reports.
+local function tick()
+    return os.clock() * 20
+end
+
+--------------------------------------------------------------------------
+-- hardware
+--------------------------------------------------------------------------
+
+local radars = {}
+for _, n in ipairs(peripheral.getNames()) do
+    local methods = peripheral.getMethods(n) or {}
+    for _, m in ipairs(methods) do
+        if m == "getTracks" then
+            radars[#radars + 1] = { name = n, dev = peripheral.wrap(n) }
+            break
+        end
+    end
+end
+
+local mount = peripheral.find("cannon_mount")
+    or peripheral.find("fixed_mount")
+    or peripheral.find("compact_mount")
+
+print("=== T19 live tracking ===")
+print("")
+
+if #radars == 0 then print("No radar. Aborting.") return end
+if not mount then print("No mount. Aborting.") return end
+
+local _, mx = pcall(mount.getX)
+local _, my = pcall(mount.getY)
+local _, mz = pcall(mount.getZ)
+if type(mx) ~= "number" then print("No mount position.") return end
+
+local _, run = pcall(mount.isRunning)
+if not run then
+    print("The mount is not assembled. Assemble the cannon first.")
+    return
+end
+
+print(("mount (%s,%s,%s), radars %d"):format(num(mx, 0), num(my, 0), num(mz, 0), #radars))
+
+local function readOne(r)
+    local ok, tracks = pcall(r.dev.getTracks)
+    if not ok or type(tracks) ~= "table" then return nil end
+    return tracks
+end
+
+--------------------------------------------------------------------------
+-- what one peripheral call costs
+--------------------------------------------------------------------------
+
+local t0 = tick()
+readOne(radars[1])
+local callCost = tick() - t0
+if callCost <= 0 then callCost = 1 end
+print(("one getTracks costs %s tick(s)"):format(num(callCost, 1)))
+log(("[%s] T19 start mount=(%s,%s,%s) radars=%d callCost=%s")
+    :format(ts(), num(mx, 1), num(my, 1), num(mz, 1), #radars, num(callCost, 2)))
+
+--------------------------------------------------------------------------
+-- list the tracks, hiding the radars themselves
+--------------------------------------------------------------------------
+
+local function collectAll()
+    local out = {}
+    for _, r in ipairs(radars) do
+        local tracks = readOne(r)
+        if tracks then
+            for _, t in ipairs(tracks) do
+                if type(t) == "table" and type(t.position) == "table" then
+                    out[#out + 1] = { t = t, radar = r }
+                end
+            end
+        end
+    end
+    return out
+end
+
+local all = collectAll()
+
+-- An activated radar is an entity with a hitbox, so every radar reports itself
+-- and every other radar as a stationary CONTRAPTION track. With eight of them
+-- that is 8 x 8 entries of scenery, which fills the screen and buries the one
+-- track that matters. They are found by position - never by entity type, since
+-- a target built from Create blocks has the same name - and dropped.
+local radarPos = {}
+for _, r in ipairs(radars) do
+    local ok, p = pcall(r.dev.getPosition)
+    if ok and type(p) == "table" and type(p.x) == "number" then
+        radarPos[#radarPos + 1] = p
+    end
+end
+
+if #radarPos == 0 then
+    print("Radars report no position, cannot hide them from the list.")
+    log(("[%s] T19 no radar positions"):format(ts()))
+end
+
+local function isRadar(t, speed, cat)
+    if speed >= STILL then return false end
+    if cat ~= "CONTRAPTION" and cat ~= "MISC" then return false end
+    for _, p in ipairs(radarPos) do
+        local dx, dy, dz = t.position.x - p.x, t.position.y - p.y, t.position.z - p.z
+        if dx * dx + dy * dy + dz * dz <= RADAR_HIDE * RADAR_HIDE then return true end
+    end
+    return false
+end
+
+local list = {}
+local hidden = 0
+for _, e in ipairs(all) do
+    local t = e.t
+    local vx = (t.velocity and t.velocity.x) or 0
+    local vy = (t.velocity and t.velocity.y) or 0
+    local vz = (t.velocity and t.velocity.z) or 0
+    local speed = math.sqrt(vx * vx + vy * vy + vz * vz)
+    local dx, dy, dz = t.position.x - mx, t.position.y - my, t.position.z - mz
+    local range = math.sqrt(dx * dx + dy * dy + dz * dz)
+
+    if isRadar(t, speed, tostring(t.category or "?")) then
+        hidden = hidden + 1
+    else
+        list[#list + 1] = {
+            entry = e, etype = tostring(t.entityType),
+            category = tostring(t.category or "?"),
+            speed = speed, range = range, also = 0,
+        }
+    end
+end
+
+table.sort(list, function(a, b)
+    local ap = (a.category == "PLAYER" and a.speed >= STILL) and 2
+        or (a.speed >= STILL and 1 or 0)
+    local bp = (b.category == "PLAYER" and b.speed >= STILL) and 2
+        or (b.speed >= STILL and 1 or 0)
+    if ap ~= bp then return ap > bp end
+    return a.range < b.range
+end)
+
+-- The same target is reported by every radar that sees it. Merge tracks of the
+-- same type that sit close together; the tolerance grows with speed, because
+-- two radars sample a fast target at slightly different moments.
+local function mergeDuplicates()
+    local kept = {}
+    for _, cand in ipairs(list) do
+        local dup = nil
+        for _, k in ipairs(kept) do
+            if k.etype == cand.etype and k.category == cand.category then
+                local p, q = k.entry.t.position, cand.entry.t.position
+                local dx, dy, dz = p.x - q.x, p.y - q.y, p.z - q.z
+                local slack = 2 + math.max(k.speed, cand.speed) * 2
+                if dx * dx + dy * dy + dz * dz <= slack * slack then dup = k break end
+            end
+        end
+        if dup then
+            dup.also = dup.also + 1
+        else
+            kept[#kept + 1] = cand
+        end
+    end
+    return kept
+end
+
+list = mergeDuplicates()
+
+if #list == 0 then
+    print(("No tracks (%d radar track(s) hidden)."):format(hidden))
+    print("Check the radar bearing and that the target is in view.")
+    log(("[%s] T19 no tracks hidden=%d"):format(ts(), hidden))
+    return
+end
+
+local shown = math.min(#list, MAX_LIST)
+print("")
+print(("--- %d track(s), %d radar(s) hidden ---"):format(#list, hidden))
+for i = 1, shown do
+    local t = list[i]
+    print(("%2d %-12s %-4s r=%-5s v=%-5s%s")
+        :format(i, label(t.etype):sub(1, 12), t.category:sub(1, 4), num(t.range, 1),
+            num(t.speed, 2), t.also > 0 and (" +" .. t.also) or ""))
+end
+if #list > shown then
+    print(("   ... %d more not shown"):format(#list - shown))
+end
+
+for i = 1, shown do
+    local e = list[i].entry
+    local t = e.t
+    log(("[%s] T19 track %d type=%s cat=%s radar=%s id=%s scanned=%s pos=(%s,%s,%s) vel=(%s,%s,%s)")
+        :format(ts(), i, tostring(t.entityType), tostring(t.category), e.radar.name,
+            tostring(t.id), tostring(t.scannedTime),
+            num(t.position.x, 2), num(t.position.y, 2), num(t.position.z, 2),
+            num(t.velocity and t.velocity.x, 2), num(t.velocity and t.velocity.y, 2),
+            num(t.velocity and t.velocity.z, 2)))
+end
+
+print("")
+write(("Pick 1-%d (0 cancel): "):format(shown))
+local pick = tonumber(read() or "")
+if not pick or pick < 1 or pick > shown then
+    print("Cancelled.")
+    return
+end
+
+local chosen = list[pick]
+local etype, ecat = chosen.etype, chosen.category
+local watch = chosen.entry.radar
+
+print(("following %s (%s) on %s"):format(short(etype), ecat, watch.name))
+log(("[%s] T19 picked %d type=%s cat=%s radar=%s")
+    :format(ts(), pick, etype, ecat, watch.name))
+
+--------------------------------------------------------------------------
+-- measure the scan age
+--------------------------------------------------------------------------
+--
+-- os.clock() counts ticks, scannedTime is the game tick of the scan, so the
+-- difference between them is constant. The smallest difference seen right
+-- after a rescan is that constant plus the smallest read delay.
+
+local offset, offMin, offMax = nil, nil, nil
+local lastScanned = nil
+local calibUntil = tick() + 60
+
+print("")
+print("Measuring the radar scan age, 3 s...")
+
+while tick() < calibUntil do
+    local tracks = readOne(watch)
+    if tracks then
+        for _, t in ipairs(tracks) do
+            local sc = t.scannedTime
+            if type(sc) == "number" then
+                if lastScanned == nil or sc > lastScanned then
+                    lastScanned = sc
+                    local d = tick() - sc
+                    if offset == nil or d < offset then offset = d end
+                    if offMin == nil or d < offMin then offMin = d end
+                    if offMax == nil or d > offMax then offMax = d end
+                end
+            end
+        end
+    end
+end
+
+if offset then
+    print(("scan offset %s ticks (spread %s)"):format(num(offset, 1), num(offMax - offMin, 1)))
+    log(("[%s] T19 scan offset=%s spread=%s")
+        :format(ts(), num(offset, 2), num(offMax - offMin, 2)))
+else
+    print("Offset not measured, guessing.")
+    log(("[%s] T19 scan offset=guess"):format(ts()))
+end
+
+local function trackAge(scanned, at)
+    if type(scanned) ~= "number" or not offset then return FALLBACK_LAG end
+    local age = (at or tick()) - offset - scanned
+    if age < 0 then age = 0 end
+    return age
+end
+
+--------------------------------------------------------------------------
+-- ballistics
+--------------------------------------------------------------------------
+
+local function tickPlane(pitchDeg, R)
+    local rp = math.rad(pitchDeg)
+    local hPrev, yPrev = 0, 0
+    local vh = V0 * math.cos(rp)
+    local vy = V0 * math.sin(rp)
+    for t = 1, 260 do
+        local h = hPrev + vh * (1 - 0.5 * DRAG)
+        local y = yPrev + vy - 0.5 * GRAV
+        if h >= R and h > hPrev then
+            local f = (R - hPrev) / (h - hPrev)
+            return yPrev + (y - yPrev) * f, (t - 1) + f
+        end
+        hPrev, yPrev = h, y
+        vh = vh * (1 - DRAG)
+        vy = vy * (1 - DRAG) - GRAV
+    end
+    return nil
+end
+
+-- Height rises with pitch only up to the angle of maximum range, then falls,
+-- so only the low arc is bisected; a genuinely high target walks upward.
+local function solvePitch(R, dy)
+    local lo, hi = -60.0, LOW_ARC_MAX
+    local yLo = tickPlane(lo, R)
+    while lo > -85 and yLo == nil do lo = lo + 5; yLo = tickPlane(lo, R) end
+    if yLo == nil then return nil end
+    local yHi = tickPlane(hi, R)
+    while hi < 85 and yHi == nil do hi = hi - 5; yHi = tickPlane(hi, R) end
+    if yHi == nil then return nil end
+
+    if dy > yHi then
+        local prevP = hi
+        local found = nil
+        local p = hi
+        while p < 80 do
+            p = p + 1
+            local y = tickPlane(p, R)
+            if y and y >= dy then found = p break end
+            if y then prevP = p end
+        end
+        if not found then return nil end
+        lo, hi = prevP, found
+    end
+
+    for _ = 1, 24 do
+        local mid = (lo + hi) / 2
+        local y = tickPlane(mid, R)
+        if y == nil then hi = mid elseif y < dy then lo = mid else hi = mid end
+    end
+    local p = (lo + hi) / 2
+    local _, ticks = tickPlane(p, R)
+    if not ticks or ticks > 160 then return nil end
+    return p, ticks
+end
+
+-- extra is the time that will pass before the shell exists: the age of the
+-- track plus the measured lag between reading it and firing
+local function solveShot(pos, vel, extra)
+    local sx, sy, sz = mx, my + MUZZLE_UP, mz
+    local yaw, pitch, t1
+    local ax, ay, az
+    for _ = 1, 3 do
+        local lead = (t1 or 0) + extra
+        ax = pos.x + (vel.x or 0) * lead
+        ay = pos.y + (vel.y or 0) * lead
+        az = pos.z + (vel.z or 0) * lead
+        local vx, vz = ax - sx, az - sz
+        local R = math.sqrt(vx * vx + vz * vz)
+        if R < 1 then return nil end
+        yaw = norm180(math.deg(atan2(-vx, vz)))
+        local solved, ticks = solvePitch(R, ay - sy)
+        if not solved then return nil end
+        pitch, t1 = solved, ticks
+        local ry, rp = math.rad(yaw), math.rad(pitch)
+        local c = math.cos(rp)
+        sx = mx + MUZZLE_FWD * (-math.sin(ry)) * c
+        sy = my + MUZZLE_UP + MUZZLE_FWD * math.sin(rp)
+        sz = mz + MUZZLE_FWD * math.cos(ry) * c
+    end
+    return yaw, pitch, t1, { x = ax, y = ay, z = az }
+end
+
+--------------------------------------------------------------------------
+-- follow
+--------------------------------------------------------------------------
+
+-- The radar hands out a new id on every scan, so identity is the entity type
+-- plus being near where the target was last seen. The window has to cover the
+-- distance the target can travel in one scan interval.
+local function findTarget(tracks, px, py, pz, speed, missed)
+    local slack = 6 + (speed or 0) * 12 + (missed or 0) * 3
+    local best, bestD = nil, slack * slack
+    for _, t in ipairs(tracks) do
+        if type(t) == "table" and type(t.position) == "table"
+            and tostring(t.entityType) == etype
+            and tostring(t.category or "?") == ecat then
+            local dx = t.position.x - px
+            local dy = t.position.y - py
+            local dz = t.position.z - pz
+            local d = dx * dx + dy * dy + dz * dz
+            if d < bestD then best, bestD = t, d end
+        end
+    end
+    return best
+end
+
+--------------------------------------------------------------------------
+-- measured velocity
+--------------------------------------------------------------------------
+--
+-- Two consecutive scans of the same track give the real speed:
+--
+--     v = (pos2 - pos1) / (scannedTime2 - scannedTime1)
+--
+-- The reference only advances when the scan really is new, so polling faster
+-- than the radar rescans does not divide by zero or invent a zero speed.
+
+local meas = { pos = nil, scanned = nil, vel = nil }
+
+local function feedScan(t)
+    local sc = t.scannedTime
+    local p = t.position
+    if type(sc) ~= "number" then return end
+
+    -- A radar that has lost the target keeps repeating its last scan, so the
+    -- position stands still while scannedTime jumps. Feeding that in would
+    -- divide a real distance by a made-up time and quietly halve the speed.
+    -- Only a fresh scan is used, and only over a plausible interval.
+    if offset and (tick() - offset - sc) > STALE_AGE then return end
+
+    if meas.scanned and meas.pos and sc > meas.scanned then
+        local dt = sc - meas.scanned
+        if dt >= 1 and dt <= 8 then
+            local vx = (p.x - meas.pos.x) / dt
+            local vy = (p.y - meas.pos.y) / dt
+            local vz = (p.z - meas.pos.z) / dt
+            local sp = math.sqrt(vx * vx + vy * vy + vz * vz)
+            -- a jump means the track was lost and re-found, not a real speed
+            if sp <= VMAX then
+                meas.vel = { x = vx, y = vy, z = vz }
+            else
+                meas.vel = nil
+            end
+        elseif dt > 8 then
+            -- too long a gap to divide by; start the reference again
+            meas.vel = nil
+        end
+    end
+
+    if not meas.scanned or sc > meas.scanned then
+        meas.pos = { x = p.x, y = p.y, z = p.z }
+        meas.scanned = sc
+    end
+end
+
+local function resetMeas()
+    meas.pos, meas.scanned, meas.vel = nil, nil, nil
+end
+
+--------------------------------------------------------------------------
+-- loop
+--------------------------------------------------------------------------
+
+local state = {
+    pos = { x = chosen.entry.t.position.x, y = chosen.entry.t.position.y,
+            z = chosen.entry.t.position.z },
+    apiVel = chosen.entry.t.velocity or { x = 0, y = 0, z = 0 },
+    scanned = chosen.entry.t.scannedTime,
+    missed = 0,
+    speed = 0,
+}
+
+local shots = {}
+local fired, lastFire = 0, -1000
+local stopAt = tick() + RUN_SECONDS * 20
+local lastReport = 0
+local lastSweep = -1000
+local passes, holdStale, holdLost, holdRange, holdNoVel = 0, 0, 0, 0, 0
+local lagFire = nil
+local lastYaw, lastPitch = nil, nil
+
+print("")
+print(("Tracking for %d s. The first two scans are needed to measure the"):format(RUN_SECONDS))
+print("target speed, so the gun waits a moment before the first shot.")
+print("")
+
+while tick() < stopAt do
+    passes = passes + 1
+    local now = tick()
+
+    local tRead = now
+    local tracks = readOne(watch)
+    local t = tracks and findTarget(tracks, state.pos.x, state.pos.y, state.pos.z,
+        state.speed, state.missed)
+
+    if not t and now - lastSweep >= SWEEP_EVERY then
+        lastSweep = now
+        local best, bestD = nil, nil
+        for _, e in ipairs(collectAll()) do
+            local v = e.t
+            if tostring(v.entityType) == etype and tostring(v.category or "?") == ecat then
+                local dx, dy, dz = v.position.x - state.pos.x, v.position.y - state.pos.y,
+                    v.position.z - state.pos.z
+                local d = dx * dx + dy * dy + dz * dz
+                local lim = 25 + (state.speed or 0) * 20
+                if d <= lim * lim and (bestD == nil or d < bestD) then
+                    best, bestD = v, d
+                    watch = e.radar
+                end
+            end
+        end
+        if best then t = best end
+    end
+
+    if t then
+        feedScan(t)
+        state.pos = { x = t.position.x, y = t.position.y, z = t.position.z }
+        state.apiVel = t.velocity or { x = 0, y = 0, z = 0 }
+        state.scanned = t.scannedTime
+        state.missed = 0
+    else
+        state.missed = state.missed + 1
+        resetMeas()
+    end
+
+    local age = t and trackAge(state.scanned) or nil
+    local dx, dy, dz = state.pos.x - mx, state.pos.y - my, state.pos.z - mz
+    local range = math.sqrt(dx * dx + dy * dy + dz * dz)
+
+    local vel = meas.vel
+    if vel then
+        state.speed = math.sqrt(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z)
+    end
+
+    if not t then
+        holdLost = holdLost + 1
+    elseif age > STALE_AGE then
+        holdStale = holdStale + 1
+    elseif range < MIN_RANGE or range > MAX_RANGE then
+        holdRange = holdRange + 1
+    else
+        -- age is how old the scan already is at this instant, and lagFire is
+        -- how long it takes from here to the shell leaving. Adding the whole
+        -- read-to-fire lag to the age would count the reading twice, which is
+        -- what pushed every aim point one to two ticks ahead of the target.
+        local extra = (age or 0) + (lagFire or LAG_INIT)
+        local useVel = vel or { x = 0, y = 0, z = 0 }
+        local yaw, pitch, t1, aim = solveShot(state.pos, useVel, extra)
+
+        if yaw then
+            -- aim even without a measured speed, so the barrel visibly follows
+            if lastYaw == nil or math.abs(norm180(yaw - lastYaw)) > TURN_MIN then
+                pcall(mount.setYaw, yaw)
+                lastYaw = yaw
+            end
+            if lastPitch == nil or math.abs(pitch - lastPitch) > TURN_MIN then
+                pcall(mount.setPitch, pitch + PITCH_TRIM)
+                lastPitch = pitch
+            end
+
+            if not vel then
+                -- Without two scans there is no lead to speak of, and firing
+                -- at the last known position is what wasted shots before.
+                holdNoVel = holdNoVel + 1
+            else
+                local now2 = tick()
+                if now2 - lastFire >= FIRE_COOLDOWN then
+                    lastFire = now2
+                    fired = fired + 1
+                    pcall(mount.fire)
+                    local tAfter = tick()
+
+                    -- lagFire is what is still left after this instant: the
+                    -- time from here to the shell leaving, not from the scan.
+                    -- The age of the scan is already accounted for in `extra`.
+                    local lag = tAfter - now2
+                    if lag >= 0 and lag <= 6 then
+                        lagFire = lagFire and (lagFire * 0.6 + lag * 0.4) or lag
+                    end
+
+                    shots[#shots + 1] = {
+                        n = fired, due = tAfter + (t1 or 0), aim = aim,
+                        range = range, age = age, t1 = t1,
+                        p = { x = state.pos.x, y = state.pos.y, z = state.pos.z },
+                        v = { x = vel.x, y = vel.y, z = vel.z },
+                        lag = lagFire,
+                    }
+
+                    log(("[%s] T19 shot %d range=%s age=%s lag=%s yaw=%s pitch=%s t=%s "
+                        .. "vmeas=(%s,%s,%s) vapi=(%s,%s,%s)")
+                        :format(ts(), fired, num(range, 1), num(age, 1),
+                            num(lagFire, 1), num(yaw, 2), num(pitch, 2), num(t1, 1),
+                            num(vel.x, 3), num(vel.y, 3), num(vel.z, 3),
+                            num(state.apiVel.x, 3), num(state.apiVel.y, 3),
+                            num(state.apiVel.z, 3)))
+                end
+            end
+        end
+    end
+
+    -- score the shots whose shell should have landed
+    local keep = {}
+    for _, sh in ipairs(shots) do
+        if tick() >= sh.due then
+            local actual = nil
+            local tr = readOne(watch)
+            if tr then
+                actual = findTarget(tr, sh.aim.x, sh.aim.y, sh.aim.z,
+                    math.sqrt(sh.v.x ^ 2 + sh.v.y ^ 2 + sh.v.z ^ 2), 3)
+            end
+            if actual then
+                -- The position belongs to the moment the radar scanned it, not
+                -- to the moment the call returned. scannedTime says exactly
+                -- when, so the reading is wound back to the arrival of the
+                -- shell from that timestamp. Using a clock reading instead
+                -- leaves a systematic offset of one tick of travel.
+                local when = sh.due
+                if offset and type(actual.scannedTime) == "number" then
+                    when = offset + actual.scannedTime
+                end
+                local late = when - sh.due
+                -- A radar that has lost the target keeps handing back its last
+                -- scan, so the timestamp can be far from the moment of
+                -- arrival. Winding that back invents a position; the shot is
+                -- then scored by straight-line extrapolation instead.
+                if math.abs(late) > STALE_AGE then actual = nil end
+            end
+            if actual then
+                local late = (offset and type(actual.scannedTime) == "number")
+                    and (offset + actual.scannedTime - sh.due) or 0
+                local px = actual.position.x - sh.v.x * late
+                local py = actual.position.y - sh.v.y * late
+                local pz = actual.position.z - sh.v.z * late
+                local ex, ey, ez = px - sh.aim.x, py - sh.aim.y, pz - sh.aim.z
+                local err = math.sqrt(ex * ex + ey * ey + ez * ez)
+                log(("[%s] T19 score %d lead_err=%s range=%s age=%s late=%s "
+                    .. "aim=(%s,%s,%s) actual=(%s,%s,%s)")
+                    :format(ts(), sh.n, num(err, 2), num(sh.range, 1), num(sh.age, 1),
+                        num(late, 1),
+                        num(sh.aim.x, 2), num(sh.aim.y, 2), num(sh.aim.z, 2),
+                        num(px, 2), num(py, 2), num(pz, 2)))
+                print(("shot %d: lead error %s blocks"):format(sh.n, num(err, 2)))
+            else
+                local ex = (sh.p.x + sh.v.x * sh.t1) - sh.aim.x
+                local ey = (sh.p.y + sh.v.y * sh.t1) - sh.aim.y
+                local ez = (sh.p.z + sh.v.z * sh.t1) - sh.aim.z
+                local err = math.sqrt(ex * ex + ey * ey + ez * ez)
+                log(("[%s] T19 score %d extrapolated_err=%s range=%s")
+                    :format(ts(), sh.n, num(err, 2), num(sh.range, 1)))
+            end
+        else
+            keep[#keep + 1] = sh
+        end
+    end
+    shots = keep
+
+    if tick() - lastReport >= 100 then
+        lastReport = tick()
+        print(("  %2.0f s  range %s  v %s  age %s  lag %s  shots %d")
+            :format((stopAt - tick()) / 20, num(range, 0), num(state.speed, 2),
+                age and num(age, 0) or "--", num(lagFire or LAG_INIT, 1), fired))
+    end
+end
+
+print("")
+print(("Done. %d shots in %d passes."):format(fired, passes))
+print(("Held fire: no speed yet %d, lost %d, stale %d, range %d")
+    :format(holdNoVel, holdLost, holdStale, holdRange))
+log(("[%s] T19 done shots=%d passes=%d novel=%d lost=%d stale=%d range=%d lag=%s")
+    :format(ts(), fired, passes, holdNoVel, holdLost, holdStale, holdRange,
+        num(lagFire or LAG_INIT, 2)))
+if logf then logf.close() end

@@ -1,0 +1,13 @@
+# Derived: собирается из docs/ скриптом _export/build.bat
+_export/
+
+# Байткод модов (10 МБ, восстановим через SigDump)
+_src/
+
+# Копии API из jar-ов
+_probe/ccsable/
+
+*.class
+*.jar
+*.png
+*.ogg
