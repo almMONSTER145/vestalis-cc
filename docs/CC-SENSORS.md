@@ -204,16 +204,19 @@ print("Accel:", unpack(accel))
 | `getRange()` | double | дальность |
 | `getDishCount()` | int | кол-во dish-антенн |
 
-> ⚠️ **В 0.4.4 `getPosition()` сломан.** Его параметр объявлен как
-> `StationaryRadarBlockEntity`, а не `RadarBearingBlockEntity`, поэтому на
-> радарной опоре метод отдаёт `nil` (или падает) — тип аргумента не совпадает.
-> В 0.4.9.4 исправлено на `RadarBearingBlockEntity`.
+> ⚠️ **В 0.4.9.4 `getPosition()` всё ещё сломан на RadarBearing.** Параметр
+> объявлен как `StationaryRadarBlockEntity`, а не `RadarBearingBlockEntity` —
+> копи-паст из 0.4.4 остался. На радарной опоре метод возвращает `nil` или
+> падает. В `PlaneRadarPeripheral` всё в порядке: там параметр
+> `StationaryRadarBlockEntity` корректен.
 >
 > На практике это не мешает: позицию опоры можно взять один раз через
 > поиск по методам (см. начало раздела «Create Radar») и вызвать
 > `getPosition()`, а если нужна позиция самого блока — она известна из
-> постройки. Проверено на 0.4.4 (CreateYans6) и 0.4.9.4 (Surv10) сравнением
-> байткода.
+> постройки. Проверено на 0.4.4 (CreateYans6).
+>
+> ⚠️ **В 0.4.9.4 (Surv10) `getPosition()` на RadarBearing всё ещё сломан**
+> (см. предупреждение выше).
 >
 > Остальные пять методов в обеих версиях совпадают по сигнатурам. Полная
 > таблица различий — `_tools/sigs-surv10.txt` против `_tools/sigs-yans6.txt`,
@@ -232,6 +235,11 @@ print("Accel:", unpack(accel))
 ### YawController — контроллер курса
 
 > **Периферия:** `YawControllerPeripheral`
+>
+> ⚠️ **В 0.4.9.4 `stopAuto()` принимает `AutoPitchControllerBlockEntity` вместо
+> `AutoYawControllerBlockEntity`** — явный копи-паст. На самом контроллере курса
+> метод работает (CC GenericPeripheral передаёт первый блок через
+> `peripheral.wrap`), но сигнатура в сигнатурах не совпадает.
 
 | Метод | Аргументы | Возврат | Заметка |
 |---|---|---|---|
