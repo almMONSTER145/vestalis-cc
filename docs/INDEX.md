@@ -10,16 +10,16 @@
 
 | Файл | Содержание | Размер |
 |---|---|---|
-| [PHYSICS.md](PHYSICS.md) | Физика: тяга, масса, инерция, гравитация, баги, константы | ~10 КБ |
-| [CC-FLIGHT.md](CC-FLIGHT.md) | Полёт: propulsion, avionics, aeronautics, simulated | ~15 КБ |
-| [CC-POWER.md](CC-POWER.md) | Энергетика: electroenergetics, create кинетика, tfmg | ~15 КБ |
-| [CC-SENSORS.md](CC-SENSORS.md) | Датчики: radar, gimbal, nav, laser, optical, altitude | ~12 КБ |
-| [CC-RAIL.md](CC-RAIL.md) | Поезда: simurail, station, signal, elevator, gantry | ~10 КБ |
-| [CC-CORE.md](CC-CORE.md) | Ядро: sublevel, quaternion, matrix, pid, stats, aero | ~15 КБ |
-| [CC-WEAPONS.md](CC-WEAPONS.md) | Пушки: cannon_mount API, баллистика, боеприпасы | ~9 КБ |
-| [CC-NEOPERIPHERAL.md](CC-NEOPERIPHERAL.md) | neoperipheral: 18 периферий, 144 метода, проверено по байткоду | ~14 КБ |
-| [AUTOCANNON.md](AUTOCANNON.md) | Автопушка: цепочка, константы, разбор 0.4.9.4, грабли | ~20 КБ |
-| [AUTOCANNON-HISTORY.md](AUTOCANNON-HISTORY.md) | Архив: прогоны T31–T35, отвергнутые гипотезы | ~10 КБ |
+| [AUTOCANNON.md](AUTOCANNON.md) | Автопушка: цепочка, константы, разбор 0.4.9.4, грабли | 44 КБ |
+| [CC-WEAPONS.md](CC-WEAPONS.md) | Пушки: cannon_mount API, баллистика, боеприпасы | 32 КБ |
+| [CC-CORE.md](CC-CORE.md) | Ядро: sublevel, quaternion, matrix, pid, stats, aero | 26 КБ |
+| [CC-SENSORS.md](CC-SENSORS.md) | Датчики: radar, gimbal, nav, laser, optical, altitude | 26 КБ |
+| [CC-POWER.md](CC-POWER.md) | Энергетика: electroenergetics, create кинетика, tfmg | 24 КБ |
+| [CC-NEOPERIPHERAL.md](CC-NEOPERIPHERAL.md) | neoperipheral: 18 периферий, 144 метода, проверено по байткоду | 18 КБ |
+| [PHYSICS.md](PHYSICS.md) | Физика: тяга, масса, инерция, гравитация, баги, константы | 20 КБ |
+| [CC-FLIGHT.md](CC-FLIGHT.md) | Полёт: propulsion, avionics, aeronautics, simulated | 17 КБ |
+| [CC-RAIL.md](CC-RAIL.md) | Поезда: simurail, station, signal, elevator, gantry | 15 КБ |
+| [AUTOCANNON-HISTORY.md](AUTOCANNON-HISTORY.md) | Архив: прогоны T31–T35, отвергнутые гипотезы | 14 КБ |
 
 ---
 
@@ -67,6 +67,10 @@
 | Контроллер стрельбы | CC-SENSORS.md → FireController |
 | Автонаведение пушки (0.4.9.4) | AUTOCANNON.md → раздел 4 |
 | Монитор радарной станции | CC-SENSORS.md → Monitor |
+
+> ⚠️ Все шесть периферий create_radar — generic-источники без имени типа.
+> `peripheral.find("radar_bearing")` и подобные возвращают nil. Искать только
+> по набору методов: CC-SENSORS.md → начало раздела «Create Radar».
 
 ### Поезда и рельсы
 
@@ -188,7 +192,7 @@
 
 ## 📊 Таблица: Мод → Периферия → Кол-во методов
 
-| Мод | Тип | Периферия | Методов | MT |
+| Мод | Тип | Периферия | Методов | Сверено |
 |---|---|---|---|---|
 | **createpropulsion** | Peripheral | Thruster | ~13 | ✓ |
 | | | IonThruster | ~11 | ✓ |
@@ -544,8 +548,15 @@ end
 ### Радар — сканирование целей
 
 ```lua
-local radar = peripheral.find("plane_radar")
-assert(radar, "Plane radar not found")
+-- generic-периферии create_radar не ищутся по имени (см. CC-SENSORS.md,
+-- начало раздела «Create Radar»), только по набору методов
+local radar
+for _, n in ipairs(peripheral.getNames()) do
+    local has = {}
+    for _, m in ipairs(peripheral.getMethods(n) or {}) do has[m] = true end
+    if has["getTracks"] then radar = peripheral.wrap(n) break end
+end
+assert(radar, "no create_radar peripheral found")
 
 while true do
     local tracks = radar:getTracks()
@@ -786,7 +797,7 @@ bash _tools/diff-sigs.sh _tools/sigs-surv10.txt _tools/sigs-surv11.txt --signatu
 | Create — станции и сигналы | 171 |
 | Simulated — elevator/gantry | 219 |
 
-### CC-SENSORS.md (602)
+### CC-SENSORS.md (662)
 
 | раздел | строка |
 |---|---|
@@ -797,13 +808,15 @@ bash _tools/diff-sigs.sh _tools/sigs-surv10.txt _tools/sigs-surv11.txt --signatu
 | Laser Pointer / Sensor | 86 / 103 |
 | Optical Sensor | 114 |
 | Create Radar | 128 |
-| Simulated Peripherals | 241 |
-| Drive-by-Wire | 333 |
-| Gyroscopic Propeller Bearing | 347 |
-| Analog Transmission | 362 |
-| Vista | 381 |
-| Bits and Bobs | 425 |
-| Create Ore Excavation | 482 |
+| **как искать периферии create_radar (по методам)** | **130** |
+| Simulated Peripherals | 292 |
+| Drive-by-Wire | 384 |
+| Gyroscopic Propeller Bearing | 398 |
+| Analog Transmission | 413 |
+| Vista | 432 |
+| Bits and Bobs | 476 |
+| Create Ore Excavation | 533 |
+| Сниппеты | 577 |
 
 ### CC-WEAPONS.md (791)
 
@@ -857,7 +870,9 @@ bash _tools/diff-sigs.sh _tools/sigs-surv10.txt _tools/sigs-surv11.txt --signatu
 
 ## 📝 Примечания
 
-- **MT** = mainThread=true — блокирует поток сервера. Опрос ≤ 10 раз/сек.
+- **MT** в таблицах методов внутри `CC-*.md` = `mainThread=true` — блокирует
+  поток сервера. Опрос ≤ 10 раз/сек. В сводной таблице модов выше этого столбца
+  нет: там последний столбец называется «Сверено» (сверено с `sigs-surv10.txt`).
 - `opt` в аргументах = optional (Optional<T> в Java → nil в Lua).
 - `table` в возврате = Lua-таблица. Конкретная структура — в описании метода.
 - Все углы в градусах, если не указано `Rad` (радианы).

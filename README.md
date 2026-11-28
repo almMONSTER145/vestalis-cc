@@ -23,6 +23,12 @@
 | [docs/AUTOCANNON-HISTORY.md](docs/AUTOCANNON-HISTORY.md) | архив: прогоны T31–T35, отвергнутые гипотезы |
 | [docs/CC-CORE.md](docs/CC-CORE.md) | ядро: sublevel, quaternion, matrix, PID |
 
+## Подключение к модели
+
+[AISTUDIO.md](AISTUDIO.md) — правила для System instructions, 14 готовых
+raw-ссылок для URL context и четыре контрольных вопроса, по которым видно,
+подхватился справочник или модель отвечает по памяти.
+
 ## Покрытие
 
 **126 классов с `@LuaFunction`, 886 методов, 13 модов.** Из них 38 классов
@@ -41,10 +47,45 @@ java _tools/SigDump.java "<путь к mods>" _tools/sigs-out.txt
 # Сравнение двух выгрузок
 bash _tools/diff-sigs.sh _tools/sigs-surv10.txt _tools/sigs-surv11.txt
 bash _tools/diff-sigs.sh _tools/sigs-surv10.txt _tools/sigs-surv11.txt --signatures
+
+# Сводная таблица периферий (методы, mainThread, имена типов)
+bash _tools/periph-table.sh > _tools/peripherals.txt
 ```
 
 `SigDump` читает jar через `java.util.zip` и запускает `javap` только для
 классов с аннотацией `LuaFunction`. 57 с на 148 jar / 47 000 классов.
+
+`peripherals.txt` — производный файл, не редактировать руками. Колонка имени
+заполнена только там, где имя подтверждено `getType()` в байткоде или вызовом
+`peripheral.getType()` в игре; `unverified` в wrap не передавать. `NONE:no
+type name` — generic-источник без имени типа, искать по методам.
+
+## Источники истины
+
+| что | где |
+|---|---|
+| периферии и методы | [_tools/sigs-surv10.txt](_tools/sigs-surv10.txt) — выгрузка `SigDump.java` |
+| сводка по классам | [_tools/peripherals.txt](_tools/peripherals.txt) — имя типа, методы, MT |
+| конфиги модов | `_tools/*.toml` |
+| параметры снарядов | `data/createbigcannons/munition_properties/projectiles/*.json` |
+| материалы автопушек | `data/example_createbigcannons/autocannon_materials/*.json` |
+| результаты прогонов | `t31_log.txt`, `t32_log.txt`, `t34_log.txt`, `t35_log.txt` |
+
+## Правила работы со справочниками
+
+1. Справочники описывают **Surv10**. CreateYans6 — тестовый инстанс: другой
+   набор модов и `create_radar` 0.4.4 вместо 0.4.9.4, различия помечены в тексте.
+2. Факты с пометкой «байткод» или «измерено» закрыты, перепроверять не нужно.
+3. `docs/AUTOCANNON-HISTORY.md` — архив прогонов T31–T35 и отвергнутых гипотез.
+4. Имена периферий подтверждены `getType()` в байткоде или вызовом
+   `peripheral.getType()` в игре. Префиксы не угадываются: `Numismatics_Depositor`
+   (не `BrassDepositor`), `view_finder`, `coe_vein_finder`.
+5. У периферий `create_radar` имени типа нет вообще — все шесть зарегистрированы
+   через `registerGenericSource` и не переопределяют `getType()`. Любой
+   `peripheral.find("radar_bearing")` вернёт nil; искать по набору методов
+   (функция `findByMethods` в `docs/CC-SENSORS.md`).
+6. `MT` в таблицах методов = `mainThread=true`. В сводной таблице модов в
+   `docs/INDEX.md` такого столбца нет — там последний столбец «Сверено».
 
 ## Ограничения сборки
 
@@ -73,7 +114,8 @@ generic-транспорт). Нужен `neoperipheral`, которого в Sur
 
 ```
 docs/           справочники (11 файлов)
-_tools/         SigDump.java, diff-sigs.sh, выгрузки, конфиги TOML
+AISTUDIO.md     подключение справочников к модели: правила, raw-ссылки, тесты
+_tools/         SigDump.java, diff-sigs.sh, periph-table.sh, выгрузки, TOML
 _probe/         разовые проверки на локальном Lua (README внутри)
 temp_tests/     тесты в игре (t10…t35)
 t31…t35_log.txt логи прогонов

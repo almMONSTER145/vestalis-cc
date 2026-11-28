@@ -129,6 +129,56 @@ print("Accel:", unpack(accel))
 
 > **Мод:** create_radar 0.4.9.4
 
+> ⚠️ **У этих шести периферий нет имени типа, по которому их находит
+> `peripheral.find`.** Байткод `CCCompatRegister.registerPeripherals`
+> регистрирует все шесть через `ComputerCraftAPI.registerGenericSource`, а не
+> через реестр типов, и ни один из шести классов не переопределяет `getType()`.
+> У каждого есть только `id()`:
+>
+> | Класс | `id()` (байткод) |
+> |---|---|
+> | `RadarBearingPeripheral` | `create_radar:radar` |
+> | `PlaneRadarPeripheral` | `create_radar:plane_radar` |
+> | `PitchControllerPeripheral` | `create_radar:pitch_controller` |
+> | `YawControllerPeripheral` | `create_radar:yaw_controller` |
+> | `FireControllerPeripheral` | `create_radar:fire_controller` |
+> | `MonitorPeripheral` | `create_radar:monitor` |
+>
+> `id()` — это не имя периферии в Lua. Имя типа generic-периферии CC строит
+> из registry name блока, с префиксом мода: у `create:deployer` это
+> `create:deployer` (подтверждено логом `test_results_poligon.txt:1`), у
+> радарной опоры — `create_radar:radar_bearing`. Короткие имена `radar`,
+> `radar_bearing`, `plane_radar` в `peripheral.find` не работают: проверено на
+> Surv10, `peripheral.find("radar")` и `peripheral.find("radar_bearing")` не
+> находят ничего (`temp_tests/t10_radar.lua:49`, поле `radar=` во всех логах
+> T31–T35). find с полным именем `create_radar:radar_bearing` не проверялся.
+>
+> **Единственный надёжный способ их найти — по набору методов.** Так делают
+> все рабочие программы, от `t10_radar.lua` до `t35_track.lua`:
+>
+> ```lua
+> local function findByMethods(required)
+>     for _, n in ipairs(peripheral.getNames()) do
+>         local has = {}
+>         for _, m in ipairs(peripheral.getMethods(n) or {}) do has[m] = true end
+>         local ok = true
+>         for _, m in ipairs(required) do
+>             if not has[m] then ok = false break end
+>         end
+>         if ok then return n, peripheral.wrap(n) end
+>     end
+>     return nil
+> end
+>
+> -- радарная опора: getDishCount есть только у неё
+> local radarName, radar = findByMethods({"getTracks", "getDishCount"})
+> -- контроллер угла: setAngle + stopAuto, но getDishCount быть не должно
+> ```
+>
+> Для `pitch_controller` и `yaw_controller` сигнатуры методов одинаковы
+> (`setAngle`, `getAngle`, `stopAuto`), различить их по методам нельзя —
+> обходите все найденные и сверяйте текущий угол с ожидаемым.
+
 ### PlaneRadar — бортовой радар
 
 > **Периферия:** `PlaneRadarPeripheral`
@@ -159,10 +209,11 @@ print("Accel:", unpack(accel))
 > радарной опоре метод отдаёт `nil` (или падает) — тип аргумента не совпадает.
 > В 0.4.9.4 исправлено на `RadarBearingBlockEntity`.
 >
-> На практике это не мешает: позицию опоры можно взять один раз из
-> `peripheral.find("radar_bearing"):getPosition()` при старте, а если нужна
-> позиция самого блока — она известна из постройки. Проверено на 0.4.4
-> (CreateYans6) и 0.4.9.4 (Surv10) сравнением байткода.
+> На практике это не мешает: позицию опоры можно взять один раз через
+> поиск по методам (см. начало раздела «Create Radar») и вызвать
+> `getPosition()`, а если нужна позиция самого блока — она известна из
+> постройки. Проверено на 0.4.4 (CreateYans6) и 0.4.9.4 (Surv10) сравнением
+> байткода.
 >
 > Остальные пять методов в обеих версиях совпадают по сигнатурам. Полная
 > таблица различий — `_tools/sigs-surv10.txt` против `_tools/sigs-yans6.txt`,
@@ -555,7 +606,16 @@ end
 ### Радар — сканирование
 
 ```lua
-local radar = peripheral.find("plane_radar")
+-- generic-периферии create_radar ищутся по методам, не по имени:
+-- см. начало раздела «Create Radar»
+local radar
+for _, n in ipairs(peripheral.getNames()) do
+    local has = {}
+    for _, m in ipairs(peripheral.getMethods(n) or {}) do has[m] = true end
+    if has["getTracks"] then radar = peripheral.wrap(n) break end
+end
+assert(radar, "no create_radar peripheral found")
+
 while true do
     local tracks = radar:getTracks()
     print("Targets:", #tracks)
