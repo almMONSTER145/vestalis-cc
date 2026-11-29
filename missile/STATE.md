@@ -55,8 +55,8 @@ curve просит 33 м/с и меньше. К фазе 3 `noseDown=0.99`, и `
 
 ## v2.3 — ВНЕДРЕНО И ПРОВЕРЕНО
 
-Файл `project/missile_startup.lua`, копии в `project/ready/missile/startup.lua`
-и `.txt` (идентичны, md5 совпадает). Размер 3135 → 2240 строк.
+Файл `ready/missile/startup.lua` — единственный исходник (копий в `project/`
+больше нет). Размер 3135 → 2240 строк.
 
 1. **Адаптивный знак осей.** `axisSignFeed(cmdFB, cmdLR, fx, fz, lx, lz)`
    вызывается из `steerToTilt` каждый тик; копит `cmd·dU` и `|cmd·dU|` по
